@@ -1,9 +1,5 @@
-"""Umbrella excuse entry for make.fun competition.
-
-Writes the final one-sentence entry to /output/entry.txt, falling back to
-./entry.txt when /output is not writable. Standard library only, offline,
-deterministic.
-"""
+#!/usr/bin/env python3
+"""Write the umbrella excuse entry."""
 
 import os
 
@@ -14,39 +10,44 @@ ENTRY = (
 )
 
 
-def validate(entry):
-    """Check the entry satisfies every competition constraint."""
-    assert isinstance(entry, str), "entry must be a string"
-    assert entry.strip() != "", "entry must not be whitespace only"
-    assert 1 <= len(entry) <= 200, "entry must be 1-200 characters"
-    assert "\n" not in entry and "\r" not in entry, "entry must be one line"
-    assert entry == entry.strip(), "no leading/trailing whitespace"
-    assert all(ord(c) >= 32 and ord(c) != 127 for c in entry), (
-        "no control characters"
-    )
-    assert entry.encode("utf-8").decode("utf-8") == entry, "UTF-8 round-trip"
-    assert entry.endswith("."), "entry must end with a period"
-    assert entry.count(".") == 1, "exactly one sentence, one period at end"
-    assert entry[0].isupper(), "first letter must be capital"
-    assert "  " not in entry, "single spaces only"
-    assert not entry.endswith(" ."), "no space before final period"
-    assert " ." not in entry, "no space before period"
-    return True
+def validate(text):
+    if not isinstance(text, str):
+        raise ValueError("entry must be a string")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be one line")
+    if not 1 <= len(text) <= 200:
+        raise ValueError("entry length must be between 1 and 200 characters")
+    if not text[0].isupper():
+        raise ValueError("entry must start with a capital letter")
+    if not text.endswith(".") or text.endswith(".."):
+        raise ValueError("entry must end with exactly one period")
+    if "  " in text:
+        raise ValueError("entry must use single spaces")
+    if text != text.strip():
+        raise ValueError("entry must not have surrounding whitespace")
+    text.encode("utf-8", errors="strict")
+    for char in text:
+        if ord(char) < 32 or ord(char) == 127:
+            raise ValueError("entry must not contain control characters")
+    if text.count(".") != 1:
+        raise ValueError("entry must contain exactly one period")
+    if "\t" in text:
+        raise ValueError("entry must not contain tab characters")
+    if not text[0].isalpha():
+        raise ValueError("entry must start with a letter")
+
+
+def output_path():
+    if os.path.isdir("/output") and os.access("/output", os.W_OK):
+        return "/output/entry.txt"
+    return os.path.join(os.getcwd(), "entry.txt")
 
 
 def main():
     validate(ENTRY)
-    payload = ENTRY + "\n"
-    out_path = "/output/entry.txt"
-    try:
-        os.makedirs(os.path.dirname(out_path), exist_ok=True)
-        with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(payload)
-    except OSError:
-        out_path = os.path.join(os.getcwd(), "entry.txt")
-        with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(payload)
-    print(f"Wrote {len(ENTRY)} characters to {out_path}")
+    path = output_path()
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(ENTRY + "\n")
 
 
 if __name__ == "__main__":
